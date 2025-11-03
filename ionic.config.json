@@ -1,0 +1,7 @@
+{
+  "name": "Weather-Forcast-Ionic-App",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "react-vite"
+}
