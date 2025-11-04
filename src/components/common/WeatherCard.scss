@@ -1,0 +1,70 @@
+.weather-card {
+    margin: 16px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+
+    ion-card-header {
+        padding-bottom: 8px;
+
+        ion-card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .date {
+            margin: 4px 0 0 0;
+            font-size: 0.9rem;
+            color: var(--ion-color-medium);
+        }
+    }
+
+    .weather-main {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 16px;
+
+        .temperature {
+            font-size: 3rem;
+            font-weight: bold;
+            color: var(--ion-color-primary);
+        }
+
+        .weather-info {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+
+            .weather-icon {
+                width: 80px;
+                height: 80px;
+            }
+
+            .description {
+                margin: 8px 0 0 0;
+                text-transform: capitalize;
+                font-size: 0.9rem;
+                color: var(--ion-color-medium);
+            }
+        }
+    }
+
+    .weather-details {
+        display: flex;
+        justify-content: space-around;
+        padding-top: 16px;
+        border-top: 1px solid var(--ion-color-light);
+
+        .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            color: var(--ion-color-medium);
+
+            ion-icon {
+                font-size: 1.2rem;
+            }
+        }
+    }
+}

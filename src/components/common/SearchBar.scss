@@ -1,0 +1,26 @@
+.search-bar-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 16px;
+    background: var(--ion-background-color);
+
+    .search-input {
+        flex: 1;
+        --background: var(--ion-color-light);
+        --border-radius: 8px;
+        --box-shadow: none;
+    }
+
+    .search-actions {
+        display: flex;
+        gap: 4px;
+
+        .location-button,
+        .search-button {
+            --padding-start: 12px;
+            --padding-end: 12px;
+            margin: 0;
+        }
+    }
+}

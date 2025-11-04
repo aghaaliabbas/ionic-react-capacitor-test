@@ -1,0 +1,17 @@
+.loading-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px;
+    color: var(--ion-color-medium);
+}
+
+.weather-header {
+    display: flex;
+    justify-content: flex-end;
+    padding: 8px 16px;
+
+    .favorite-button {
+        margin: 0;
+    }
+}
