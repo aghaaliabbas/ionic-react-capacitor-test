@@ -1,96 +1,91 @@
-import { Dispatch } from "@reduxjs/toolkit";
+import { createAsyncThunk } from "@reduxjs/toolkit";
 import { generalServices } from "../../services/general.services";
-import {
-  setLoading,
-  setError,
-  setCurrentWeather,
-  setForecast,
-  addToSearchHistory,
-  setLastSync,
-  setOnlineStatus,
-} from "../reducers/weatherReducer";
-import { RootState, AppDispatch } from "../store";
+import { RootState } from "../store";
 import { isOnline } from "../../utils/helpers";
 import { isUKPostcode } from "../../utils/helpers";
 import { ICurrentWeather, IForecast } from "../../models/IWeather";
 import { ISearchHistory } from "../../models/ISearchHistory";
 
-export const fetchWeatherByCity =
-  (query: string) =>
-  async (dispatch: AppDispatch, getState: () => RootState) => {
-    try {
-      dispatch(setLoading(true));
-      dispatch(setError(null));
-      dispatch(setOnlineStatus(isOnline()));
+interface WeatherResponse {
+  currentWeather: ICurrentWeather;
+  forecast: IForecast;
+  query: string;
+}
 
+export const fetchWeatherByCity = createAsyncThunk<
+  WeatherResponse,
+  string,
+  { state: RootState; rejectValue: string }
+>(
+  "weather/fetchWeatherByCity",
+  async (query: string, { getState, rejectWithValue }) => {
+    try {
       const state = getState();
       let currentWeather: ICurrentWeather | null = null;
       let forecast: IForecast | null = null;
 
-      // Check if we have cached data in Redux state
       const cachedItem = state.weather.searchHistory?.find(
         (item: ISearchHistory) => item.query === query
       );
 
-      // Try to fetch from API if online
       if (isOnline()) {
         try {
           [currentWeather, forecast] = await Promise.all([
             generalServices.getCurrentWeather(query),
             generalServices.getForecast(query),
           ]);
-
-          dispatch(setLastSync(Date.now()));
         } catch (apiError: any) {
-          // If API fails, try to load from cached Redux state
           if (cachedItem?.weatherData && cachedItem?.forecastData) {
             currentWeather = JSON.parse(cachedItem.weatherData);
             forecast = JSON.parse(cachedItem.forecastData);
           } else {
-            throw apiError;
+            return rejectWithValue(
+              apiError.message || "Failed to fetch weather data"
+            );
           }
         }
       } else {
-        // Offline: load from cached Redux state
         if (cachedItem?.weatherData && cachedItem?.forecastData) {
           currentWeather = JSON.parse(cachedItem.weatherData);
           forecast = JSON.parse(cachedItem.forecastData);
         } else {
-          throw new Error(
+          return rejectWithValue(
             "No cached data available. Please connect to the internet."
           );
         }
       }
 
       if (currentWeather && forecast) {
-        dispatch(setCurrentWeather(currentWeather));
-        dispatch(setForecast(forecast));
+        if (currentWeather.sys.country !== "GB") {
+          return rejectWithValue(
+            "This app only supports UK locations. Please search for a UK city, town, or postcode."
+          );
+        }
 
-        // Add to search history in Redux (will be persisted)
-        dispatch(
-          addToSearchHistory({
-            query,
-            type: isUKPostcode(query) ? "postcode" : "city",
-            timestamp: Date.now(),
-            weatherData: JSON.stringify(currentWeather),
-            forecastData: JSON.stringify(forecast),
-          })
-        );
+        return {
+          currentWeather,
+          forecast,
+          query,
+        };
       }
+
+      return rejectWithValue("Failed to fetch weather data");
     } catch (error: any) {
-      dispatch(setError(error.message || "Failed to fetch weather data"));
+      return rejectWithValue(error.message || "Failed to fetch weather data");
     }
-  };
+  }
+);
 
-export const fetchWeatherByCoordinates =
-  (lat: number, lon: number) => async (dispatch: AppDispatch) => {
+export const fetchWeatherByCoordinates = createAsyncThunk<
+  WeatherResponse,
+  { lat: number; lon: number },
+  { rejectValue: string }
+>(
+  "weather/fetchWeatherByCoordinates",
+  async ({ lat, lon }, { rejectWithValue }) => {
     try {
-      dispatch(setLoading(true));
-      dispatch(setError(null));
-      dispatch(setOnlineStatus(isOnline()));
-
       if (!isOnline()) {
-        throw new Error(
+        return rejectWithValue(
           "Location-based weather requires an internet connection."
         );
       }
@@ -100,59 +95,61 @@ export const fetchWeatherByCoordinates =
         generalServices.getForecastByCoordinates(lat, lon),
       ]);
 
-      dispatch(setCurrentWeather(currentWeather));
-      dispatch(setForecast(forecast));
-      dispatch(setLastSync(Date.now()));
-
-      // Add to search history in Redux
-      dispatch(
-        addToSearchHistory({
-          query: currentWeather.name,
-          type: "city",
-          timestamp: Date.now(),
-          weatherData: JSON.stringify(currentWeather),
-          forecastData: JSON.stringify(forecast),
-        })
-      );
+      return {
+        currentWeather,
+        forecast,
+        query: currentWeather.name,
+      };
     } catch (error: any) {
-      dispatch(setError(error.message || "Failed to fetch weather data"));
+      return rejectWithValue(error.message || "Failed to fetch weather data");
     }
-  };
+  }
+);
 
-export const syncOfflineData =
-  () => async (dispatch: AppDispatch, getState: () => RootState) => {
-    if (!isOnline()) return;
+export const syncOfflineData = createAsyncThunk<
+  {
+    updated: number;
+    syncedItems: Array<{
+      query: string;
+      currentWeather: ICurrentWeather;
+      forecast: IForecast;
+    }>;
+  },
+  void,
+  { state: RootState; rejectValue: string }
+>("weather/syncOfflineData", async (_, { getState, rejectWithValue }) => {
+  if (!isOnline()) {
+    return rejectWithValue("Device is offline");
+  }
 
-    try {
-      dispatch(setOnlineStatus(true));
-      const state = getState();
-      // Load all cached queries from Redux state and refresh them
-      const history = state.weather.searchHistory;
+  try {
+    const state = getState();
+    const history = state.weather.searchHistory;
+    const syncedItems: Array<{
+      query: string;
+      currentWeather: ICurrentWeather;
+      forecast: IForecast;
+    }> = [];
 
-      for (const item of history || []) {
-        try {
-          const [currentWeather, forecast] = await Promise.all([
-            generalServices.getCurrentWeather(item.query),
-            generalServices.getForecast(item.query),
-          ]);
+    for (const item of history || []) {
+      try {
+        const [currentWeather, forecast] = await Promise.all([
+          generalServices.getCurrentWeather(item.query),
+          generalServices.getForecast(item.query),
+        ]);
 
-          // Update the cached data in Redux
-          dispatch(
-            addToSearchHistory({
-              query: item.query,
-              type: item.type,
-              timestamp: Date.now(),
-              weatherData: JSON.stringify(currentWeather),
-              forecastData: JSON.stringify(forecast),
-            })
-          );
-        } catch (error) {
-          console.error(`Error syncing ${item.query}:`, error);
-        }
+        syncedItems.push({
+          query: item.query,
+          currentWeather,
+          forecast,
+        });
+      } catch (error) {
+        console.error(`Error syncing ${item.query}:`, error);
       }
-
-      dispatch(setLastSync(Date.now()));
-    } catch (error) {
-      console.error("Error syncing offline data:", error);
     }
-  };
+
+    return { updated: syncedItems.length, syncedItems };
+  } catch (error: any) {
+    return rejectWithValue(error.message || "Error syncing offline data");
+  }
+});

@@ -16,3 +16,4 @@ export interface IFavorite {
   weatherData?: string;
   forecastData?: string;
 }
+

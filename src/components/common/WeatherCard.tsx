@@ -80,3 +80,4 @@ const WeatherCard: React.FC<WeatherCardProps> = ({
 };
 
 export default WeatherCard;
+

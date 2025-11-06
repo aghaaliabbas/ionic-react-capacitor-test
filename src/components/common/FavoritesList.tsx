@@ -61,3 +61,4 @@ const FavoritesList: React.FC<FavoritesListProps> = ({
 };
 
 export default FavoritesList;
+

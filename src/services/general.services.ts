@@ -1,18 +1,30 @@
 import { config } from "../utils/config";
 import { ICurrentWeather, IForecast } from "../models/IWeather";
 import { isUKPostcode, isOnline } from "../utils/helpers";
+import {
+  getUKPostcodeLocation,
+  normalizeUKPostcode,
+  formatUKPostcode,
+} from "../utils/ukPostcodes";
 
-// Helper to create timeout signal (polyfill for AbortSignal.timeout)
+export interface ILocationSuggestion {
+  name: string;
+  country: string;
+  state?: string;
+  lat: number;
+  lon: number;
+  displayName: string;
+  postalCode?: string;
+}
+
 const createTimeoutSignal = (timeoutMs: number): AbortSignal => {
   const controller = new AbortController();
   setTimeout(() => controller.abort(), timeoutMs);
   return controller.signal;
 };
 
-// General services for API calls
 export const generalServices = {
   getCurrentWeather: async (query: string): Promise<ICurrentWeather> => {
-    // Check if online
     if (!isOnline()) {
       throw new Error(
         "No internet connection. Please check your network settings."
@@ -25,7 +37,6 @@ export const generalServices = {
       );
     }
 
-    // Handle UK postcode - use zip parameter for postcodes
     const url = isUKPostcode(query)
       ? `${config.weatherApiUrl}/weather?zip=${query},GB&appid=${config.weatherApiKey}&units=metric`
       : `${config.weatherApiUrl}/weather?q=${query}&appid=${config.weatherApiKey}&units=metric`;
@@ -36,8 +47,7 @@ export const generalServices = {
         headers: {
           Accept: "application/json",
         },
-        // Add timeout for mobile
-        signal: createTimeoutSignal(30000), // 30 second timeout
+        signal: createTimeoutSignal(30000),
       });
 
       if (!response.ok) {
@@ -55,21 +65,17 @@ export const generalServices = {
 
       return response.json();
     } catch (error: any) {
-      // Handle network errors specifically for mobile
       if (error.name === "AbortError" || error.name === "TimeoutError") {
         throw new Error(
           "Request timeout. Please check your internet connection and try again."
         );
       }
-      if (
-        error.message?.includes("Failed to fetch") ||
-        error.message?.includes("NetworkError")
-      ) {
+      if (error.message?.includes("NetworkError")) {
         throw new Error(
-          "Network error. Please check your internet connection and try again."
+          error.message ||
+            "Network error. Please check your internet connection and try again."
         );
       }
-      // Re-throw other errors
       throw error;
     }
   },
@@ -98,7 +104,7 @@ export const generalServices = {
           headers: {
             Accept: "application/json",
           },
-          signal: createTimeoutSignal(30000), // 30 second timeout
+          signal: createTimeoutSignal(30000),
         }
       );
 
@@ -127,7 +133,8 @@ export const generalServices = {
         error.message?.includes("NetworkError")
       ) {
         throw new Error(
-          "Network error. Please check your internet connection and try again."
+          error.message ||
+            "Network error. Please check your internet connection and try again."
         );
       }
       throw error;
@@ -147,7 +154,6 @@ export const generalServices = {
       );
     }
 
-    // Handle UK postcode
     const url = isUKPostcode(query)
       ? `${config.weatherApiUrl}/forecast?zip=${query},GB&appid=${config.weatherApiKey}&units=metric`
       : `${config.weatherApiUrl}/forecast?q=${query}&appid=${config.weatherApiKey}&units=metric`;
@@ -186,7 +192,8 @@ export const generalServices = {
         error.message?.includes("NetworkError")
       ) {
         throw new Error(
-          "Network error. Please check your internet connection and try again."
+          error.message ||
+            "Network error. Please check your internet connection and try again."
         );
       }
       throw error;
@@ -246,10 +253,168 @@ export const generalServices = {
         error.message?.includes("NetworkError")
       ) {
         throw new Error(
-          "Network error. Please check your internet connection and try again."
+          error.message ||
+            "Network error. Please check your internet connection and try again."
         );
       }
       throw error;
+    }
+  },
+
+  getLocationSuggestions: async (
+    query: string,
+    limit: number = 5
+  ): Promise<ILocationSuggestion[]> => {
+    if (!isOnline()) {
+      return [];
+    }
+
+    if (!config.weatherApiKey) {
+      return [];
+    }
+
+    if (!query || query.trim().length < 2) {
+      return [];
+    }
+
+    const trimmedQuery = query.trim();
+    const isUKPostalCode = isUKPostcode(trimmedQuery);
+    const suggestions: ILocationSuggestion[] = [];
+
+    try {
+      if (isUKPostalCode) {
+        const hardcodedLocation = getUKPostcodeLocation(trimmedQuery);
+        if (hardcodedLocation) {
+          const formattedPostcode = formatUKPostcode(trimmedQuery);
+          suggestions.push({
+            name: hardcodedLocation.name,
+            country: hardcodedLocation.country,
+            state: hardcodedLocation.region,
+            lat: hardcodedLocation.lat,
+            lon: hardcodedLocation.lon,
+            displayName: hardcodedLocation.region
+              ? `${hardcodedLocation.name}, ${hardcodedLocation.region}, ${hardcodedLocation.country}`
+              : `${hardcodedLocation.name}, ${hardcodedLocation.country}`,
+            postalCode: formattedPostcode,
+          });
+          return suggestions;
+        }
+      }
+
+      try {
+        const searchQueries = isUKPostalCode
+          ? [
+              `${trimmedQuery},GB`,
+              `${trimmedQuery.replace(/\s+/g, "")},GB`,
+              trimmedQuery,
+            ]
+          : [`${trimmedQuery},GB`, trimmedQuery];
+
+        const directPromises = searchQueries.map(async (searchQuery) => {
+          try {
+            const directResponse = await fetch(
+              `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(
+                searchQuery
+              )}&limit=${limit}&appid=${config.weatherApiKey}`,
+              {
+                method: "GET",
+                headers: {
+                  Accept: "application/json",
+                },
+                signal: createTimeoutSignal(10000),
+              }
+            );
+
+            if (directResponse.ok) {
+              const directData = await directResponse.json();
+              return directData || [];
+            }
+            return [];
+          } catch (error) {
+            return [];
+          }
+        });
+
+        const allResults = await Promise.all(directPromises);
+        const combinedResults = allResults.flat();
+
+        combinedResults.forEach((item: any) => {
+          if (!item || !item.name) return;
+
+          if (item.country !== "GB") {
+            return;
+          }
+
+          const isDuplicate = suggestions.some(
+            (s) =>
+              s.lat === item.lat && s.lon === item.lon && s.name === item.name
+          );
+
+          if (!isDuplicate) {
+            suggestions.push({
+              name: item.name,
+              country: item.country,
+              state: item.state,
+              lat: item.lat,
+              lon: item.lon,
+              displayName: item.state
+                ? `${item.name}, ${item.state}, ${item.country}`
+                : `${item.name}, ${item.country}`,
+              postalCode: isUKPostalCode ? trimmedQuery : undefined,
+            });
+          }
+        });
+      } catch (error) {
+        console.error("Error fetching direct suggestions:", error);
+      }
+
+      if (isUKPostalCode && suggestions.length === 0) {
+        try {
+          const normalizedPostcode = trimmedQuery
+            .replace(/\s+/g, "")
+            .toUpperCase();
+
+          const zipResponse = await fetch(
+            `https://api.openweathermap.org/geo/1.0/zip?zip=${encodeURIComponent(
+              normalizedPostcode
+            )},GB&appid=${config.weatherApiKey}`,
+            {
+              method: "GET",
+              headers: { Accept: "application/json" },
+              signal: createTimeoutSignal(10000),
+            }
+          );
+
+          if (zipResponse.ok) {
+            const zipData = await zipResponse.json();
+            if (
+              zipData &&
+              zipData.name &&
+              !zipData.cod &&
+              (zipData.country === "GB" || !zipData.country)
+            ) {
+              suggestions.push({
+                name: zipData.name,
+                country: zipData.country || "GB",
+                state: zipData.state,
+                lat: zipData.lat,
+                lon: zipData.lon,
+                displayName: zipData.state
+                  ? `${zipData.name}, ${zipData.state}, ${zipData.country}`
+                  : `${zipData.name}, ${zipData.country}`,
+                postalCode: trimmedQuery,
+              });
+            }
+          }
+        } catch (error) {
+          console.error("Error fetching UK postcode via zip:", error);
+        }
+      }
+
+      return suggestions.slice(0, limit);
+    } catch (error: any) {
+      console.error("Error fetching suggestions:", error);
+      return [];
     }
   },
 };

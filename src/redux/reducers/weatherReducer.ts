@@ -5,6 +5,13 @@ import {
   IForecast,
 } from "../../models/IWeather";
 import { ISearchHistory, IFavorite } from "../../models/ISearchHistory";
+import {
+  fetchWeatherByCity,
+  fetchWeatherByCoordinates,
+  syncOfflineData,
+} from "../actions/weatherActions";
+import { isUKPostcode } from "../../utils/helpers";
+import { isOnline } from "../../utils/helpers";
 
 interface ExtendedWeatherState extends IWeatherState {
   searchHistory: ISearchHistory[];
@@ -30,23 +37,9 @@ const weatherSlice = createSlice({
   name: "weather",
   initialState,
   reducers: {
-    setLoading: (state, action: PayloadAction<boolean>) => {
-      state.loading = action.payload;
-    },
     setError: (state, action: PayloadAction<string | null>) => {
       state.error = action.payload;
       state.loading = false;
-    },
-    setCurrentWeather: (state, action: PayloadAction<ICurrentWeather>) => {
-      state.currentWeather = action.payload;
-      state.currentLocation = action.payload.name;
-      state.loading = false;
-      state.error = null;
-    },
-    setForecast: (state, action: PayloadAction<IForecast>) => {
-      state.forecast = action.payload;
-      state.loading = false;
-      state.error = null;
     },
     setSearchLocation: (state, action: PayloadAction<string>) => {
       state.searchLocation = action.payload;
@@ -60,14 +53,11 @@ const weatherSlice = createSlice({
       state.searchHistory = action.payload;
     },
     addToSearchHistory: (state, action: PayloadAction<ISearchHistory>) => {
-      // Remove existing entry with same query if exists
       state.searchHistory =
         state.searchHistory?.filter(
           (item) => item.query !== action.payload.query
         ) || [];
-      // Add new entry at the beginning
       state.searchHistory?.unshift(action.payload);
-      // Keep data from last 5 days - remove entries older than 5 days
       const fiveDaysAgo = Date.now() - 5 * 24 * 60 * 60 * 1000;
       state.searchHistory =
         state.searchHistory?.filter((item) => item.timestamp >= fiveDaysAgo) ||
@@ -102,13 +92,122 @@ const weatherSlice = createSlice({
       state.lastSync = action.payload;
     },
   },
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchWeatherByCity.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+        state.isOnline = isOnline();
+      })
+      .addCase(fetchWeatherByCity.fulfilled, (state, action) => {
+        state.loading = false;
+        state.error = null;
+        state.currentWeather = action.payload.currentWeather;
+        state.forecast = action.payload.forecast;
+        state.currentLocation = action.payload.currentWeather.name;
+        state.lastSync = Date.now();
+
+        const searchItem: ISearchHistory = {
+          query: action.payload.query,
+          type: isUKPostcode(action.payload.query) ? "postcode" : "city",
+          timestamp: Date.now(),
+          weatherData: JSON.stringify(action.payload.currentWeather),
+          forecastData: JSON.stringify(action.payload.forecast),
+        };
+
+        state.searchHistory =
+          state.searchHistory?.filter(
+            (item) => item.query !== searchItem.query
+          ) || [];
+        state.searchHistory?.unshift(searchItem);
+        const fiveDaysAgo = Date.now() - 5 * 24 * 60 * 60 * 1000;
+        state.searchHistory =
+          state.searchHistory?.filter(
+            (item) => item.timestamp >= fiveDaysAgo
+          ) || [];
+      })
+      .addCase(fetchWeatherByCity.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload || "Failed to fetch weather data";
+      });
+
+    builder
+      .addCase(fetchWeatherByCoordinates.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+        state.isOnline = isOnline();
+      })
+      .addCase(fetchWeatherByCoordinates.fulfilled, (state, action) => {
+        state.loading = false;
+        state.error = null;
+        state.currentWeather = action.payload.currentWeather;
+        state.forecast = action.payload.forecast;
+        state.currentLocation = action.payload.currentWeather.name;
+        state.lastSync = Date.now();
+
+        const searchItem: ISearchHistory = {
+          query: action.payload.query,
+          type: "city",
+          timestamp: Date.now(),
+          weatherData: JSON.stringify(action.payload.currentWeather),
+          forecastData: JSON.stringify(action.payload.forecast),
+        };
+
+        state.searchHistory =
+          state.searchHistory?.filter(
+            (item) => item.query !== searchItem.query
+          ) || [];
+        state.searchHistory?.unshift(searchItem);
+        const fiveDaysAgo = Date.now() - 5 * 24 * 60 * 60 * 1000;
+        state.searchHistory =
+          state.searchHistory?.filter(
+            (item) => item.timestamp >= fiveDaysAgo
+          ) || [];
+      })
+      .addCase(fetchWeatherByCoordinates.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload || "Failed to fetch weather data";
+      });
+
+    builder
+      .addCase(syncOfflineData.pending, (state) => {
+        state.isOnline = true;
+      })
+      .addCase(syncOfflineData.fulfilled, (state, action) => {
+        state.lastSync = Date.now();
+
+        action.payload.syncedItems.forEach((item) => {
+          const searchItem: ISearchHistory = {
+            query: item.query,
+            type: isUKPostcode(item.query) ? "postcode" : "city",
+            timestamp: Date.now(),
+            weatherData: JSON.stringify(item.currentWeather),
+            forecastData: JSON.stringify(item.forecast),
+          };
+
+          state.searchHistory =
+            state.searchHistory?.filter(
+              (historyItem) => historyItem.query !== searchItem.query
+            ) || [];
+          state.searchHistory?.unshift(searchItem);
+        });
+
+        const fiveDaysAgo = Date.now() - 5 * 24 * 60 * 60 * 1000;
+        state.searchHistory =
+          state.searchHistory?.filter(
+            (item) => item.timestamp >= fiveDaysAgo
+          ) || [];
+
+        console.log(`Synced ${action.payload.updated} items`);
+      })
+      .addCase(syncOfflineData.rejected, (state, action) => {
+        console.error("Sync error:", action.payload);
+      });
+  },
 });
 
 export const {
-  setLoading,
   setError,
-  setCurrentWeather,
-  setForecast,
   setSearchLocation,
   clearWeather,
   setSearchHistory,

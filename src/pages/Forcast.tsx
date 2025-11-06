@@ -18,9 +18,10 @@ import { fetchWeatherByCity } from "../redux/actions/weatherActions";
 import WeatherCard from "../components/common/WeatherCard";
 import SearchBar from "../components/common/SearchBar";
 import "./Forcast.scss";
+import { useDispatch } from "react-redux";
 
 const Forcast: React.FC = () => {
-  const dispatch = useAppDispatch();
+  const dispatch = useDispatch<any>();
   const { forecast, currentWeather, loading } = useAppSelector(
     (state) => state.weather
   );
@@ -37,15 +38,19 @@ const Forcast: React.FC = () => {
 
   const handleRefresh = (event: CustomEvent<RefresherEventDetail>) => {
     if (currentWeather) {
-      dispatch(fetchWeatherByCity(currentWeather.name) as any).then(() => {
-        event.detail.complete();
-      });
+      dispatch(fetchWeatherByCity(currentWeather.name))
+        .unwrap()
+        .then(() => {
+          event.detail.complete();
+        })
+        .catch(() => {
+          event.detail.complete();
+        });
     } else {
       event.detail.complete();
     }
   };
 
-  // Group forecast by day and get the first item of each day
   const getDailyForecast = () => {
     if (!forecast || !forecast.list) return [];
 
@@ -55,14 +60,13 @@ const Forcast: React.FC = () => {
       const date = new Date(item.dt * 1000);
       const dateKey = date.toDateString();
 
-      // Get the forecast for around noon (12:00) of each day
       const hour = date.getHours();
       if (!dailyMap.has(dateKey) || (hour >= 10 && hour <= 14)) {
         dailyMap.set(dateKey, item);
       }
     });
 
-    return Array.from(dailyMap.values())?.slice(0, 5) || []; // Get 5 days
+    return Array.from(dailyMap.values())?.slice(0, 5) || [];
   };
 
   const dailyForecast = getDailyForecast();

@@ -9,7 +9,6 @@ export interface ILocation {
 class GeolocationService {
   async getCurrentPosition(): Promise<ILocation | null> {
     try {
-      // Check if geolocation is available
       const permissions = await Geolocation.checkPermissions();
 
       if (permissions.location !== "granted") {
@@ -23,8 +22,8 @@ class GeolocationService {
 
       const position = await Geolocation.getCurrentPosition({
         enableHighAccuracy: true,
-        timeout: 15000, // Increased timeout for mobile
-        maximumAge: 0, // Don't use cached position
+        timeout: 15000,
+        maximumAge: 0,
       });
 
       if (!position || !position.coords) {
@@ -38,12 +37,10 @@ class GeolocationService {
     } catch (error: any) {
       console.error("Error getting location:", error);
 
-      // Fallback for web
       if (Capacitor.getPlatform() === "web") {
         return this.getWebLocation();
       }
 
-      // For mobile, throw the error with a helpful message
       if (error.message) {
         throw error;
       }

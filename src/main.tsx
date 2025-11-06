@@ -7,7 +7,6 @@ import store, { persistor } from "./redux/store";
 import { setOnlineStatus } from "./redux/reducers/weatherReducer";
 import { isOnline } from "./utils/helpers";
 
-// Monitor network status
 const setupNetworkListener = () => {
   const updateOnlineStatus = () => {
     store.dispatch(setOnlineStatus(isOnline()));
@@ -16,14 +15,12 @@ const setupNetworkListener = () => {
   window.addEventListener("online", updateOnlineStatus);
   window.addEventListener("offline", updateOnlineStatus);
 
-  // Initial check
   updateOnlineStatus();
 };
 
 const container = document.getElementById("root");
 const root = createRoot(container!);
 
-// Setup network listener
 setupNetworkListener();
 
 root.render(

@@ -1,20 +1,101 @@
 .search-bar-container {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 8px;
     padding: 16px;
     background: var(--ion-background-color);
+    position: relative;
 
-    .search-input {
+    .search-input-wrapper {
         flex: 1;
-        --background: var(--ion-color-light);
-        --border-radius: 8px;
-        --box-shadow: none;
+        position: relative;
+
+        .search-input {
+            --background: var(--ion-color-light);
+            --border-radius: 8px;
+            --box-shadow: none;
+        }
+
+        .suggestions-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: var(--ion-background-color);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            margin-top: 4px;
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid var(--ion-color-light-shade);
+
+            .suggestions-loading {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 12px;
+                padding: 16px;
+                color: var(--ion-color-medium);
+            }
+
+            ion-list {
+                padding: 0;
+                margin: 0;
+            }
+
+            .suggestion-item {
+                --padding-start: 16px;
+                --padding-end: 16px;
+                --min-height: 56px;
+                cursor: pointer;
+                transition: background-color 0.2s;
+
+                &:hover {
+                    --background: var(--ion-color-light);
+                }
+
+                ion-label {
+                    h3 {
+                        font-size: 16px;
+                        font-weight: 500;
+                        margin: 0 0 4px 0;
+                        color: var(--ion-text-color);
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+
+                        .postal-code-badge {
+                            font-size: 12px;
+                            font-weight: 400;
+                            color: var(--ion-color-primary);
+                            background: var(--ion-color-primary-tint);
+                            padding: 2px 8px;
+                            border-radius: 12px;
+                            opacity: 0.8;
+                        }
+                    }
+
+                    p {
+                        font-size: 14px;
+                        color: var(--ion-color-medium);
+                        margin: 0;
+                    }
+                }
+
+                ion-icon {
+                    color: var(--ion-color-primary);
+                    font-size: 20px;
+                }
+            }
+        }
     }
 
     .search-actions {
         display: flex;
         gap: 4px;
+        align-items: flex-start;
+        padding-top: 8px;
 
         .location-button,
         .search-button {

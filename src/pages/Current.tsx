@@ -31,21 +31,20 @@ import SearchBar from "../components/common/SearchBar";
 import RecentSearches from "../components/common/RecentSearches";
 import FavoritesList from "../components/common/FavoritesList";
 import "./Current.scss";
+import { useDispatch } from "react-redux";
 
 const Current: React.FC = () => {
-  const dispatch = useAppDispatch();
+  const dispatch = useDispatch<any>();
   const { currentWeather, loading, error, searchHistory, favorites, isOnline } =
     useAppSelector((state) => state.weather);
   const [showRecent, setShowRecent] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
 
   useEffect(() => {
-    // Try to get location on mount
     handleLocationClick();
   }, []);
 
   useEffect(() => {
-    // Check if current location is favorite
     if (currentWeather) {
       const isFav =
         favorites?.some((f) => f.query === currentWeather.name) || false;
@@ -63,24 +62,23 @@ const Current: React.FC = () => {
       const location = await geolocationService.getCurrentPosition();
       if (location) {
         dispatch(
-          fetchWeatherByCoordinates(location.latitude, location.longitude)
+          fetchWeatherByCoordinates({
+            lat: location.latitude,
+            lon: location.longitude,
+          })
         );
       } else {
-        // Fallback to default city
         if (!currentWeather) {
           dispatch(fetchWeatherByCity("London"));
         }
       }
     } catch (error: any) {
-      console.error("Location error:", error);
-      // Show error to user
       dispatch(
         setError(
           error.message ||
             "Failed to get location. Please check your device settings."
         )
       );
-      // Fallback to default city
       if (!currentWeather) {
         dispatch(fetchWeatherByCity("London"));
       }
@@ -89,9 +87,14 @@ const Current: React.FC = () => {
 
   const handleRefresh = (event: CustomEvent<RefresherEventDetail>) => {
     if (currentWeather) {
-      dispatch(fetchWeatherByCity(currentWeather.name) as any).then(() => {
-        event.detail.complete();
-      });
+      dispatch(fetchWeatherByCity(currentWeather.name))
+        .unwrap()
+        .then(() => {
+          event.detail.complete();
+        })
+        .catch(() => {
+          event.detail.complete();
+        });
     } else {
       event.detail.complete();
     }
@@ -161,7 +164,7 @@ const Current: React.FC = () => {
           placeholder="Search city or UK postcode..."
         />
 
-        {!currentWeather && !loading && (
+        {currentWeather && !loading && (
           <>
             <FavoritesList
               favorites={favorites}

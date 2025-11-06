@@ -9,3 +9,4 @@ const Protected: React.FC<ProtectedProps> = ({ children }) => {
 };
 
 export default Protected;
+
