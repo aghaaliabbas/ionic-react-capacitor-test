@@ -13,7 +13,6 @@ import {
   IonButton,
   IonIcon,
 } from "@ionic/react";
-import { star, starOutline, locationOutline } from "ionicons/icons";
 import { useAppSelector } from "../redux/store";
 import { useAppDispatch } from "../utils/hooks/useAppDispatch";
 import {
@@ -100,29 +99,6 @@ const Current: React.FC = () => {
     }
   };
 
-  const handleToggleFavorite = () => {
-    if (!currentWeather) return;
-
-    const query = currentWeather.name;
-    const displayName = `${currentWeather.name}, ${currentWeather.sys.country}`;
-
-    if (isFavorite) {
-      dispatch(removeFavorite(query));
-      setIsFavorite(false);
-    } else {
-      dispatch(
-        addFavorite({
-          query,
-          type: "city",
-          displayName,
-          timestamp: Date.now(),
-          weatherData: JSON.stringify(currentWeather),
-        })
-      );
-      setIsFavorite(true);
-    }
-  };
-
   const handleSelectFromHistory = (query: string) => {
     setShowRecent(false);
     dispatch(fetchWeatherByCity(query));
@@ -190,18 +166,6 @@ const Current: React.FC = () => {
 
         {currentWeather && currentWeather.weather[0] && (
           <>
-            <div className="weather-header">
-              <IonButton
-                fill="clear"
-                onClick={handleToggleFavorite}
-                className="favorite-button"
-              >
-                <IonIcon
-                  icon={isFavorite ? star : starOutline}
-                  color={isFavorite ? "warning" : "medium"}
-                />
-              </IonButton>
-            </div>
             <WeatherCard
               title={`${currentWeather.name}, ${currentWeather.sys.country}`}
               temperature={currentWeather.main.temp}

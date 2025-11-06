@@ -83,7 +83,7 @@ const weatherSlice = createSlice({
     },
     removeFavorite: (state, action: PayloadAction<string>) => {
       state.favorites =
-        state.favorites?.filter((f) => f.query !== action.payload) || [];
+      state.favorites?.filter((f) => f.query !== action.payload) || [];
     },
     setOnlineStatus: (state, action: PayloadAction<boolean>) => {
       state.isOnline = action.payload;

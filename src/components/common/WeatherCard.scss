@@ -5,6 +5,13 @@
 
     ion-card-header {
         padding-bottom: 8px;
+        flex-direction: row;
+
+        .heading{
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
 
         ion-card-title {
             font-size: 1.2rem;

@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import {
+  IonButton,
   IonCard,
   IonCardContent,
   IonCardHeader,
@@ -8,6 +9,10 @@ import {
 } from "@ionic/react";
 import { IWeather } from "../../models/IWeather";
 import "./WeatherCard.scss";
+import { useAppSelector } from "../../redux/store";
+import useAppDispatch from "../../utils/hooks/useAppDispatch";
+import { addFavorite, removeFavorite } from "../../redux/reducers/weatherReducer";
+import { star, starOutline, locationOutline } from "ionicons/icons";
 
 interface WeatherCardProps {
   title: string;
@@ -26,6 +31,10 @@ const WeatherCard: React.FC<WeatherCardProps> = ({
   windSpeed,
   date,
 }) => {
+  const { currentWeather, favorites } = useAppSelector((state) => state.weather);
+  const dispatch = useAppDispatch();
+
+
   const getWeatherIcon = (iconCode: string) => {
     return `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
   };
@@ -40,11 +49,53 @@ const WeatherCard: React.FC<WeatherCardProps> = ({
     });
   };
 
+  const handleToggleFavorite = () => {
+    if (!currentWeather) return;
+
+    let isFav = favorites.filter(f => f.id === weather.id);
+    const query = currentWeather.name;
+    const displayName = `${currentWeather.name}, ${currentWeather.sys.country}`;
+
+    if (isFav) {
+      dispatch(removeFavorite(query));
+    } else {
+      dispatch(
+        addFavorite({
+          query,
+          type: "city",
+          displayName,
+          timestamp: Date.now(),
+          weatherData: JSON.stringify(currentWeather),
+        })
+      );
+    }
+  };
+
+  const favButton = ()=>{
+    let isFav = favorites.filter(f => f.id === weather.id);
+
+    return(
+      <IonButton
+            fill="clear"
+            onClick={handleToggleFavorite}
+            className="favorite-button"
+          >
+            <IonIcon
+              icon={isFav ? star : starOutline}
+              color={isFav ? "warning" : "medium"}
+            />
+          </IonButton>
+    )
+  }
+
   return (
     <IonCard className="weather-card">
       <IonCardHeader>
-        <IonCardTitle>{title}</IonCardTitle>
-        {date && <p className="date">{formatDate(date)}</p>}
+          <div className="heading">
+            <IonCardTitle>{title}</IonCardTitle>
+            {date && <p className="date">{formatDate(date)}</p>}
+          </div>
+          {favButton()}
       </IonCardHeader>
       <IonCardContent>
         <div className="weather-main">

@@ -56,7 +56,7 @@ export const fetchWeatherByCity = createAsyncThunk<
       }
 
       if (currentWeather && forecast) {
-        if (currentWeather.sys.country !== "GB") {
+        if (currentWeather.sys.country !== "GB" && currentWeather.sys.country !== "GA") {
           return rejectWithValue(
             "This app only supports UK locations. Please search for a UK city, town, or postcode."
           );
