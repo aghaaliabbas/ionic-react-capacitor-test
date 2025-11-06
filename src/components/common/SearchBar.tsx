@@ -37,7 +37,8 @@ const SearchBar: React.FC<SearchBarProps> = ({
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const fetchSuggestions = useCallback(async (query: string) => {
-    if (!query || query.trim().length < 2) {
+    const trimmed = query.trim();
+    if (!trimmed || trimmed.length < 1) {
       setSuggestions([]);
       setShowSuggestions(false);
       return;
@@ -45,9 +46,9 @@ const SearchBar: React.FC<SearchBarProps> = ({
 
     setLoadingSuggestions(true);
     try {
-      const results = await generalServices.getLocationSuggestions(query, 5);
+      const results = await generalServices.getLocationSuggestions(trimmed, 50);
       setSuggestions(results);
-      setShowSuggestions(results.length > 0);
+      setShowSuggestions(trimmed.length >= 1);
     } catch (error) {
       setSuggestions([]);
       setShowSuggestions(false);
@@ -63,9 +64,15 @@ const SearchBar: React.FC<SearchBarProps> = ({
       clearTimeout(debounceTimerRef.current);
     }
 
-    debounceTimerRef.current = setTimeout(() => {
-      fetchSuggestions(value);
-    }, 500);
+    if (value.trim().length >= 1) {
+      setShowSuggestions(true);
+      debounceTimerRef.current = setTimeout(() => {
+        fetchSuggestions(value);
+      }, 300);
+    } else {
+      setSuggestions([]);
+      setShowSuggestions(false);
+    }
   };
 
   const handleSuggestionClick = (suggestion: ILocationSuggestion) => {
@@ -80,7 +87,6 @@ const SearchBar: React.FC<SearchBarProps> = ({
 
   const handleSearch = () => {
     if (searchTerm.trim()) {
-      setShowSuggestions(false);
       onSearch(searchTerm.trim());
     }
   };
@@ -130,19 +136,19 @@ const SearchBar: React.FC<SearchBarProps> = ({
           showClearButton="focus"
           className="search-input"
           onFocus={() => {
-            if (suggestions.length > 0) {
+            if (searchTerm.trim().length >= 1 && suggestions.length > 0) {
               setShowSuggestions(true);
             }
           }}
         />
-        {showSuggestions && suggestions.length > 0 && (
+        {showSuggestions && searchTerm.trim().length >= 1 && (
           <div ref={suggestionsRef} className="suggestions-dropdown">
             {loadingSuggestions ? (
               <div className="suggestions-loading">
                 <IonSpinner name="crescent" />
                 <span>Loading suggestions...</span>
               </div>
-            ) : (
+            ) : suggestions.length > 0 ? (
               <IonList>
                 {suggestions.map((suggestion, index) => (
                   <IonItem
@@ -171,6 +177,10 @@ const SearchBar: React.FC<SearchBarProps> = ({
                   </IonItem>
                 ))}
               </IonList>
+            ) : (
+              <div className="suggestions-empty">
+                <p>No suggestions found</p>
+              </div>
             )}
           </div>
         )}

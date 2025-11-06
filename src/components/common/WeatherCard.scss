@@ -7,10 +7,11 @@
         padding-bottom: 8px;
         flex-direction: row;
 
-        .heading{
+        .heading {
             display: flex;
             align-items: center;
             justify-content: center;
+            gap: 8px;
         }
 
         ion-card-title {

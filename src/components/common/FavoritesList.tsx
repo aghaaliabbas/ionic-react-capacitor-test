@@ -1,6 +1,12 @@
 import React from "react";
 import { IonList, IonItem, IonLabel, IonIcon, IonButton } from "@ionic/react";
-import { star, starOutline, locationOutline } from "ionicons/icons";
+import { useNavigate } from "react-router-dom";
+import {
+  star,
+  starOutline,
+  locationOutline,
+  chevronForward,
+} from "ionicons/icons";
 import { IFavorite } from "../../models/ISearchHistory";
 import "./FavoritesList.scss";
 
@@ -15,6 +21,8 @@ const FavoritesList: React.FC<FavoritesListProps> = ({
   onSelect,
   onToggleFavorite,
 }) => {
+  const navigate = useNavigate();
+
   if (favorites?.length === 0) {
     return (
       <div className="favorites-empty">
@@ -26,9 +34,21 @@ const FavoritesList: React.FC<FavoritesListProps> = ({
 
   return (
     <div className="favorites-list">
-      <h3>Favorites</h3>
+      <div className="favorites-header">
+        <h3>Favorites</h3>
+        {favorites && favorites.length > 0 && (
+          <IonButton
+            fill="clear"
+            size="small"
+            onClick={() => navigate("/all-favorites")}
+          >
+            View All ({favorites.length})
+            <IonIcon icon={chevronForward} slot="end" />
+          </IonButton>
+        )}
+      </div>
       <IonList>
-        {favorites?.map((favorite) => (
+        {favorites?.slice(0, 5)?.map((favorite) => (
           <IonItem
             key={favorite.id || favorite.query}
             button
@@ -61,4 +81,3 @@ const FavoritesList: React.FC<FavoritesListProps> = ({
 };
 
 export default FavoritesList;
-

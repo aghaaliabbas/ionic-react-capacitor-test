@@ -263,7 +263,7 @@ export const generalServices = {
 
   getLocationSuggestions: async (
     query: string,
-    limit: number = 5
+    limit: number = 50
   ): Promise<ILocationSuggestion[]> => {
     if (!isOnline()) {
       return [];
@@ -273,7 +273,7 @@ export const generalServices = {
       return [];
     }
 
-    if (!query || query.trim().length < 2) {
+    if (!query || query.trim().length < 1) {
       return [];
     }
 

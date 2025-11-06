@@ -1,5 +1,10 @@
 import React from "react";
-import { Redirect, Route } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes as ReactRouterRoutes,
+  Route,
+  Navigate,
+} from "react-router-dom";
 import {
   IonIcon,
   IonLabel,
@@ -8,23 +13,29 @@ import {
   IonTabButton,
   IonTabs,
 } from "@ionic/react";
-import { IonReactRouter } from "@ionic/react-router";
 import { ellipse, square, triangle } from "ionicons/icons";
 import Current from "../pages/Current";
 import Forcast from "../pages/Forcast";
 import Details from "../pages/Details";
+import AllFavorites from "../pages/AllFavorites";
+import AllRecentSearches from "../pages/AllRecentSearches";
 
 const Routes: React.FC = () => {
   return (
-    <IonReactRouter>
+    <BrowserRouter>
       <IonTabs>
         <IonRouterOutlet>
-          <Route exact path="/current" component={Current} />
-          <Route exact path="/forcast" component={Forcast} />
-          <Route path="/details" component={Details} />
-          <Route exact path="/">
-            <Redirect to="/current" />
-          </Route>
+          <ReactRouterRoutes>
+            <Route path="/current" element={<Current />} />
+            <Route path="/forcast" element={<Forcast />} />
+            <Route path="/details" element={<Details />} />
+            <Route path="/all-favorites" element={<AllFavorites />} />
+            <Route
+              path="/all-recent-searches"
+              element={<AllRecentSearches />}
+            />
+            <Route path="/" element={<Navigate to="/current" replace />} />
+          </ReactRouterRoutes>
         </IonRouterOutlet>
         <IonTabBar slot="bottom">
           <IonTabButton tab="current" href="/current">
@@ -41,7 +52,7 @@ const Routes: React.FC = () => {
           </IonTabButton>
         </IonTabBar>
       </IonTabs>
-    </IonReactRouter>
+    </BrowserRouter>
   );
 };
 

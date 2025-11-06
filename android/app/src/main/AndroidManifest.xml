@@ -37,8 +37,18 @@
         </provider>
     </application>
 
+    <!-- Permissions -->
+    
+    <!-- Internet permission for API calls to OpenWeatherMap -->
     <uses-permission android:name="android.permission.INTERNET" />
+    
+    <!-- Network state permission to check online/offline status -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    
+    <!-- Location permissions for GPS-based weather -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    
+    <!-- Note: Location permissions require runtime request on Android 6.0+ (API 23+) -->
+    <!-- The Capacitor Geolocation plugin handles runtime permission requests automatically -->
 </manifest>

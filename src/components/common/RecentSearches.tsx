@@ -1,9 +1,10 @@
 import React from "react";
 import { IonList, IonItem, IonLabel, IonIcon, IonButton } from "@ionic/react";
-import { timeOutline, locationOutline } from "ionicons/icons";
+import { timeOutline, locationOutline, chevronForward } from "ionicons/icons";
 import { ISearchHistory } from "../../models/ISearchHistory";
 import { formatDate } from "../../utils/helpers";
 import "./RecentSearches.scss";
+import { useNavigate } from "react-router-dom";
 
 interface RecentSearchesProps {
   searches: ISearchHistory[];
@@ -16,13 +17,27 @@ const RecentSearches: React.FC<RecentSearchesProps> = ({
   onSelect,
   onRemove,
 }) => {
+  const navigate = useNavigate();
+
   if (!searches || searches.length === 0) {
     return null;
   }
 
   return (
     <div className="recent-searches">
-      <h3>Recent Searches</h3>
+      <div className="recent-searches-header">
+        <h3>Recent Searches</h3>
+        {searches && searches.length > 0 && (
+          <IonButton
+            fill="clear"
+            size="small"
+            onClick={() => navigate("/all-recent-searches")}
+          >
+            View All ({searches.length})
+            <IonIcon icon={chevronForward} slot="end" />
+          </IonButton>
+        )}
+      </div>
       <IonList>
         {searches?.slice(0, 5)?.map((search, index) => (
           <IonItem key={index} button onClick={() => onSelect(search.query)}>

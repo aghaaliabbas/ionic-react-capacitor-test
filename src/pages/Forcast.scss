@@ -5,3 +5,23 @@
     padding: 40px;
     color: var(--ion-color-medium);
 }
+
+.forecast-location-header {
+    padding: 20px 16px;
+    text-align: left;
+    background: var(--ion-color-light);
+    margin: 16px;
+    border-radius: 8px;
+
+    h2 {
+        margin: 0 0 8px 0;
+        font-size: 1.5rem;
+        font-weight: 600;
+    }
+
+    p {
+        margin: 0;
+        font-size: 0.9rem;
+        color: var(--ion-color-medium);
+    }
+}

@@ -91,12 +91,22 @@ const Forcast: React.FC = () => {
 
         <SearchBar onSearch={handleSearch} loading={loading} />
 
-        {forecast && dailyForecast.length > 0 && (
+        {currentWeather && (
+          <div className="forecast-location-header">
+            <h2>
+              {currentWeather.name}, {currentWeather.sys.country}
+            </h2>
+            <p>5-Day Weather Forecast</p>
+          </div>
+        )}
+
+        {forecast && dailyForecast?.length > 0 && (
           <IonGrid>
             <IonRow>
               {dailyForecast?.map((item, index) => (
                 <IonCol size="12" sizeMd="6" sizeLg="4" key={index}>
                   <WeatherCard
+                    showFavIcon={false}
                     title={index === 0 ? "Today" : `Day ${index + 1}`}
                     temperature={item.main.temp}
                     weather={item.weather[0]}

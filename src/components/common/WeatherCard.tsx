@@ -11,7 +11,10 @@ import { IWeather } from "../../models/IWeather";
 import "./WeatherCard.scss";
 import { useAppSelector } from "../../redux/store";
 import useAppDispatch from "../../utils/hooks/useAppDispatch";
-import { addFavorite, removeFavorite } from "../../redux/reducers/weatherReducer";
+import {
+  addFavorite,
+  removeFavorite,
+} from "../../redux/reducers/weatherReducer";
 import { star, starOutline, locationOutline } from "ionicons/icons";
 
 interface WeatherCardProps {
@@ -21,6 +24,7 @@ interface WeatherCardProps {
   humidity?: number;
   windSpeed?: number;
   date?: string;
+  showFavIcon?: boolean;
 }
 
 const WeatherCard: React.FC<WeatherCardProps> = ({
@@ -30,10 +34,12 @@ const WeatherCard: React.FC<WeatherCardProps> = ({
   humidity,
   windSpeed,
   date,
+  showFavIcon = false,
 }) => {
-  const { currentWeather, favorites } = useAppSelector((state) => state.weather);
+  const { currentWeather, favorites } = useAppSelector(
+    (state) => state.weather
+  );
   const dispatch = useAppDispatch();
-
 
   const getWeatherIcon = (iconCode: string) => {
     return `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
@@ -52,8 +58,8 @@ const WeatherCard: React.FC<WeatherCardProps> = ({
   const handleToggleFavorite = () => {
     if (!currentWeather) return;
 
-    let isFav = favorites.filter(f => f.id === weather.id);
     const query = currentWeather.name;
+    const isFav = favorites?.some((f) => f.query === query) || false;
     const displayName = `${currentWeather.name}, ${currentWeather.sys.country}`;
 
     if (isFav) {
@@ -71,31 +77,29 @@ const WeatherCard: React.FC<WeatherCardProps> = ({
     }
   };
 
-  const favButton = ()=>{
-    let isFav = favorites.filter(f => f.id === weather.id);
+  const isFavorite = currentWeather
+    ? favorites?.some((f) => f.query === currentWeather.name) || false
+    : false;
 
-    return(
-      <IonButton
+  return (
+    <IonCard className="weather-card">
+      <IonCardHeader>
+        <div className="heading">
+          <IonCardTitle>{title}</IonCardTitle>
+          {date && <p className="date">{formatDate(date)}</p>}
+        </div>
+        {showFavIcon && currentWeather && (
+          <IonButton
             fill="clear"
             onClick={handleToggleFavorite}
             className="favorite-button"
           >
             <IonIcon
-              icon={isFav ? star : starOutline}
-              color={isFav ? "warning" : "medium"}
+              icon={isFavorite ? star : starOutline}
+              color={isFavorite ? "warning" : "medium"}
             />
           </IonButton>
-    )
-  }
-
-  return (
-    <IonCard className="weather-card">
-      <IonCardHeader>
-          <div className="heading">
-            <IonCardTitle>{title}</IonCardTitle>
-            {date && <p className="date">{formatDate(date)}</p>}
-          </div>
-          {favButton()}
+        )}
       </IonCardHeader>
       <IonCardContent>
         <div className="weather-main">
@@ -131,4 +135,3 @@ const WeatherCard: React.FC<WeatherCardProps> = ({
 };
 
 export default WeatherCard;
-

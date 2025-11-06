@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import {
   IonContent,
   IonHeader,
@@ -38,9 +38,15 @@ const Current: React.FC = () => {
     useAppSelector((state) => state.weather);
   const [showRecent, setShowRecent] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
+  const hasInitializedRef = useRef(false);
 
   useEffect(() => {
-    handleLocationClick();
+    if (!hasInitializedRef.current) {
+      hasInitializedRef.current = true;
+      if (!currentWeather) {
+        handleLocationClick();
+      }
+    }
   }, []);
 
   useEffect(() => {
@@ -57,6 +63,9 @@ const Current: React.FC = () => {
   };
 
   const handleLocationClick = async () => {
+    if (currentWeather) {
+      return;
+    }
     try {
       const location = await geolocationService.getCurrentPosition();
       if (location) {
@@ -167,6 +176,7 @@ const Current: React.FC = () => {
         {currentWeather && currentWeather.weather[0] && (
           <>
             <WeatherCard
+              showFavIcon
               title={`${currentWeather.name}, ${currentWeather.sys.country}`}
               temperature={currentWeather.main.temp}
               weather={currentWeather.weather[0]}
